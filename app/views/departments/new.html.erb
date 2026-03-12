@@ -1,0 +1,30 @@
+<h2 class="mb-4">New Department</h2>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with(model: @department) do |f| %>
+      <% if @department.errors.any? %>
+        <div class="alert alert-danger">
+          <ul class="mb-0">
+            <% @department.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="mb-3">
+        <%= f.label :name, class: "form-label" %>
+        <%= f.text_field :name, class: "form-control #{'is-invalid' if @department.errors[:name].any?}", required: true %>
+        <% if @department.errors[:name].any? %>
+          <div class="invalid-feedback"><%= @department.errors[:name].first %></div>
+        <% end %>
+      </div>
+
+      <div class="mb-3">
+        <%= f.submit "Create Department", class: "btn btn-primary" %>
+        <%= link_to "Cancel", departments_path, class: "btn btn-outline-secondary ms-2" %>
+      </div>
+    <% end %>
+  </div>
+</div>

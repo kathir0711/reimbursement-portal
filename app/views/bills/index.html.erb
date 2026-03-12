@@ -1,0 +1,130 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><%= current_user.admin? ? "All Bills" : "My Submitted Bills" %></h2>
+  <% if current_user.employee.present? %>
+    <%= link_to "Add New Claim", new_bill_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card bg-light">
+      <div class="card-body text-center">
+        <h5 class="card-title text-muted">Total Submitted</h5>
+        <h3 class="text-primary"><%= format_currency(@total_submitted) %></h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card bg-light">
+      <div class="card-body text-center">
+        <h5 class="card-title text-muted">Total Approved</h5>
+        <h3 class="text-success"><%= format_currency(@total_approved) %></h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if @bills.any? %>
+  <div class="table-responsive">
+    <table class="table table-striped table-hover">
+      <thead class="table-dark">
+      <tr>
+        <th>Type</th>
+        <th>Amount</th>
+        <th>Date</th>
+        <!--        <th>End Date</th>-->
+        <th>Description</th>
+        <% if current_user.admin? %>
+          <th>Submitted By</th>
+        <% end %>
+        <th>Status</th>
+        <th class="text-center">Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <% @bills.each do |bill| %>
+        <tr>
+          <td><%= bill_type_badge(bill.bill_type) %></td>
+          <td><%= format_currency(bill.amount) %></td>
+          <td><%= bill.start_date&.strftime("%d-%m-%Y") || "-" %></td>
+          <!--          <td><%#= bill.end_date&.strftime("%d-%m-%Y") || "-" %></td>-->
+          <td><%= truncate(bill.description.to_s, length: 50) %></td>
+          <% if current_user.admin? %>
+            <td><%= bill.employee.full_name %></td>
+          <% end %>
+          <td>
+            <%= status_badge(bill.status) %>
+            <% if bill.rejected? && bill.rejection_reason.present? %>
+              <br><small class="text-danger"><%= bill.rejection_reason %></small>
+            <% end %>
+          </td>
+          <td class="text-center">
+            <% if policy(bill).edit? %>
+              <%= link_to "Edit", edit_bill_path(bill), class: "btn btn-sm btn-outline-primary me-1" %>
+            <% end %>
+            <% if current_user.admin? %>
+              <% if policy(bill).approve? %>
+                <%= link_to "Approve", approve_bill_path(bill),
+                            data:  { turbo_method: :patch, turbo_confirm: "Approve this bill of #{format_currency(bill.amount)}?" },
+                            class: "btn btn-sm btn-success me-1" %>
+                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal-<%= bill.id %>">
+                  Reject
+                </button>
+              <% elsif bill.pending? %>
+                <span class="text-muted">Own bill</span>
+              <% end %>
+            <% end %>
+            <% unless policy(bill).edit? || (current_user.admin? && (policy(bill).approve? || bill.pending?)) %>
+              <span class="text-muted">-</span>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <nav>
+    <%== pagy_bootstrap_nav(@pagy) if @pagy.pages > 1 %>
+  </nav>
+
+  <% if current_user.admin? %>
+    <% @bills.each do |bill| %>
+      <% if policy(bill).reject? %>
+        <div class="modal fade" id="rejectModal-<%= bill.id %>" tabindex="-1" aria-labelledby="rejectModalLabel-<%= bill.id %>" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <%= form_with url: reject_bill_path(bill), method: :patch, local: true do |f| %>
+                <div class="modal-header">
+                  <h5 class="modal-title" id="rejectModalLabel-<%= bill.id %>">Reject Bill</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p>Rejecting bill of <strong><%= format_currency(bill.amount) %></strong> submitted by
+                    <strong><%= bill.employee.full_name %></strong>.</p>
+                  <div class="mb-3">
+                    <label for="rejection_reason_<%= bill.id %>" class="form-label">Rejection Reason
+                      <span class="text-danger">*</span></label>
+                    <textarea name="rejection_reason" id="rejection_reason_<%= bill.id %>" class="form-control" rows="3" required placeholder="Enter reason for rejection..."></textarea>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <button type="submit" class="btn btn-danger">Reject Bill</button>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <div class="alert alert-info">
+    <% if current_user.admin? %>
+      No bills have been submitted yet.
+    <% else %>
+      You haven't submitted any bills yet. <%= link_to "Submit your first bill", new_bill_path %>.
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,88 @@
+<h2 class="mb-4">Reimbursement Form</h2>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with(model: @bill, html: { multipart: true }) do |f| %>
+      <% if @bill.errors.any? %>
+        <div class="alert alert-danger">
+          <h5><%= pluralize(@bill.errors.count, "error") %> prohibited this bill from being saved:</h5>
+          <ul class="mb-0">
+            <% @bill.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <%= f.label :bill_type, "Type", class: "form-label" %>
+          <%= f.select :bill_type, Bill.bill_types.keys.map { |t| [t.capitalize, t] },
+                       { prompt: "Select type..." },
+                       { class: "form-select #{'is-invalid' if @bill.errors[:bill_type].any?}", required: true } %>
+          <% if @bill.errors[:bill_type].any? %>
+            <div class="invalid-feedback"><%= @bill.errors[:bill_type].first %></div>
+          <% end %>
+        </div>
+
+        <div class="col-md-6">
+          <%= f.label :amount, "Amount", class: "form-label" %>
+          <div class="input-group">
+            <span class="input-group-text">INR</span>
+            <%= f.number_field :amount, class: "form-control #{'is-invalid' if @bill.errors[:amount].any?}",
+                               step:           "0.01", min: "0.01", max: "1000000", placeholder: "0.00", required: true %>
+            <% if @bill.errors[:amount].any? %>
+              <div class="invalid-feedback"><%= @bill.errors[:amount].first %></div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <%= f.label :start_date, "Date", class: "form-label" %>
+          <%= f.date_field :start_date, class: "form-control #{'is-invalid' if @bill.errors[:start_date].any?}", required: true %>
+          <% if @bill.errors[:start_date].any? %>
+            <div class="invalid-feedback"><%= @bill.errors[:start_date].first %></div>
+          <% end %>
+        </div>
+
+        <!--        <div class="col-md-6">-->
+        <%#= f.label :end_date, "End Date", class: "form-label" %>
+        <%#= f.date_field :end_date, class: "form-control #{'is-invalid' if @bill.errors[:end_date].any?}", required: true %>
+        <%# if @bill.errors[:end_date].any? %>
+        <!--            <div class="invalid-feedback"><%#= @bill.errors[:end_date].first %></div>-->
+        <%# end %>
+        <!--        </div>-->
+
+
+        <div class="col-md-6">
+          <%= f.label :description, "Description", class: "form-label" %>
+          <%= f.text_area :description, class: "form-control #{'is-invalid' if @bill.errors[:description].any?}",
+                          rows:                3, placeholder: "Describe the expense...", required: true %>
+          <% if @bill.errors[:description].any? %>
+            <div class="invalid-feedback"><%= @bill.errors[:description].first %></div>
+          <% end %>
+        </div>
+      </div>
+
+
+      <div class="mb-3">
+        <%= f.label :attachments, "Attachments", class: "form-label" %>
+        <%= f.file_field :attachments, multiple: true,
+                         class:                  "form-control #{'is-invalid' if @bill.errors[:attachments].any?}",
+                         accept:                 "image/jpeg,image/png,image/gif,application/pdf" %>
+        <div class="form-text">Upload receipts or supporting documents (JPEG, PNG, GIF, PDF). Max 5MB each.</div>
+        <% if @bill.errors[:attachments].any? %>
+          <div class="invalid-feedback d-block"><%= @bill.errors[:attachments].first %></div>
+        <% end %>
+      </div>
+
+      <div class="mb-3">
+        <%= f.submit "Submit", class: "btn btn-primary",
+                     data:            { turbo_submits_with: "Submitting..." } %>
+        <%= link_to "Cancel", bills_path, class: "btn btn-outline-secondary ms-2" %>
+      </div>
+    <% end %>
+  </div>
+</div>
